@@ -1,0 +1,62 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"log"
+	"os"
+
+	"github.com/Xindorgi/lab_13_var_4/internal/models"
+	"github.com/Xindorgi/lab_13_var_4/internal/natsutil"
+	"github.com/Xindorgi/lab_13_var_4/internal/redis"
+	"github.com/Xindorgi/lab_13_var_4/internal/tracing"
+	"github.com/nats-io/nats.go"
+)
+
+func main() {
+	serviceName := env("OTEL_SERVICE_NAME", "evaluator")
+	natsURL := env("NATS_URL", nats.DefaultURL)
+	otelEndpoint := env("OTEL_EXPORTER_OTLP_ENDPOINT", "localhost:4317")
+	redisAddr := env("REDIS_ADDR", "localhost:6379")
+
+	tp, err := tracing.InitTracer(serviceName, otelEndpoint)
+	if err != nil {
+		log.Fatalf("failed to init tracer: %v", err)
+	}
+	defer tp.Shutdown(context.Background())
+
+	redis.Init(redisAddr)
+
+	agent, err := natsutil.NewAgent(serviceName, natsURL)
+	if err != nil {
+		log.Fatalf("failed to connect to NATS: %v", err)
+	}
+	defer agent.Conn.Close()
+
+	agent.SubscribeMiddleware("tasks.result", func(ctx context.Context, msg *nats.Msg) {
+		var task models.Task
+		if err := json.Unmarshal(msg.Data, &task); err != nil {
+			log.Printf("evaluator: unmarshal error: %v", err)
+			return
+		}
+		log.Printf("Evaluator received task %s, status: %s", task.ID, task.Status)
+
+		count, err := redis.Client.Incr(ctx, "tasks_evaluated").Result()
+		if err != nil {
+			log.Printf("evaluator: redis incr error: %v", err)
+		} else {
+			log.Printf("Total tasks evaluated: %d", count)
+		}
+		redis.Client.Set(ctx, "last_task_id", task.ID, 0)
+	})
+
+	log.Printf("Evaluator started, listening on tasks.result")
+	select {}
+}
+
+func env(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}

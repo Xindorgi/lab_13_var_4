@@ -53,8 +53,8 @@ func main() {
 			log.Printf("marshal error: %v", err)
 			return
 		}
-		if err := agent.Publish(ctx, "tasks.similar", nextData); err != nil {
-			log.Printf("publish error: %v", err)
+		if err := agent.Publish(ctx, "tasks.collected", nextData); err != nil {
+			log.Printf("collector: publish collected error: %v", err)
 		}
 	})
 

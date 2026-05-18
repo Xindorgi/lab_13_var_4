@@ -41,13 +41,13 @@ func main() {
 		}
 		log.Printf("Evaluator received task %s, status: %s", task.ID, task.Status)
 
-		count, err := redis.Client.Incr(ctx, "tasks_evaluated").Result()
-		if err != nil {
-			log.Printf("evaluator: redis incr error: %v", err)
-		} else {
-			log.Printf("Total tasks evaluated: %d", count)
-		}
+		count, _ := redis.Client.Incr(ctx, "tasks_evaluated").Result()
+		log.Printf("Total tasks evaluated: %d", count)
 		redis.Client.Set(ctx, "last_task_id", task.ID, 0)
+
+		if err := agent.Publish(ctx, "tasks.llm.process", msg.Data); err != nil {
+			log.Printf("evaluator: publish to llm error: %v", err)
+		}
 	})
 
 	log.Printf("Evaluator started, listening on tasks.result")

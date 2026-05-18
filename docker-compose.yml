@@ -1,5 +1,3 @@
-version: '3.8'
-
 x-agent-env: &agent-env
   NATS_URL: nats://nats:4222
   OTEL_EXPORTER_OTLP_ENDPOINT: jaeger:4317
@@ -59,21 +57,11 @@ services:
       target: final
       args:
         TARGET: similarity
+    image: lab_13-similarity
     environment:
       <<: *agent-env
       OTEL_SERVICE_NAME: similarity
-    depends_on: [nats, jaeger]
-
-  generator:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.go
-      target: final
-      args:
-        TARGET: generator
-    environment:
-      <<: *agent-env
-      OTEL_SERVICE_NAME: generator
+      AGENT_ID: sim-static-1
     depends_on: [nats, jaeger]
 
   evaluator:
@@ -95,9 +83,11 @@ services:
       target: final
       args:
         TARGET: autoscaler
+    image: lab_13-autoscaler
     environment:
-      NATS_URL: nats://nats:4222
-      DOCKER_HOST: unix:///var/run/docker.sock
+      - NATS_URL=nats://nats:4222
+      - SIMILARITY_IMAGE=lab_13-similarity
+      - NETWORK_NAME=lab_13_default
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     depends_on: [nats]
@@ -113,14 +103,3 @@ services:
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317
       - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
     depends_on: [nats]
-
-  web_monitor:
-    build:
-      context: ./python/web_monitor
-      dockerfile: Dockerfile.python
-    ports:
-      - "8000:8000"
-    environment:
-      - NATS_URL=nats://nats:4222
-      - ORCHESTRATOR_URL=http://orchestrator:8080
-    depends_on: [nats, orchestrator]

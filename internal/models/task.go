@@ -6,9 +6,11 @@ import (
 )
 
 type Task struct {
-	ID      string `json:"id"`
-	UserID  string `json:"user_id"`
-	Profile string `json:"profile,omitempty"`
+	ID           string   `json:"id"`
+	UserID       string   `json:"user_id"`
+	Profile      string   `json:"profile,omitempty"`
+	SimilarUsers []string `json:"similar_users,omitempty"`
+	Status       string   `json:"status,omitempty"`
 }
 
 func NewTask(userID string) *Task {
@@ -24,8 +26,7 @@ func generateID() string {
 
 func randomString(length int) string {
 	b := make([]byte, length)
-	_, err := rand.Read(b)
-	if err != nil {
+	if _, err := rand.Read(b); err != nil {
 		return "00000000"
 	}
 	return hex.EncodeToString(b)[:length]

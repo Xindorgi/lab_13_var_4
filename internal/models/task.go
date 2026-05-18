@@ -1,0 +1,32 @@
+package models
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+)
+
+type Task struct {
+	ID      string `json:"id"`
+	UserID  string `json:"user_id"`
+	Profile string `json:"profile,omitempty"`
+}
+
+func NewTask(userID string) *Task {
+	return &Task{
+		ID:     generateID(),
+		UserID: userID,
+	}
+}
+
+func generateID() string {
+	return "task-" + randomString(8)
+}
+
+func randomString(length int) string {
+	b := make([]byte, length)
+	_, err := rand.Read(b)
+	if err != nil {
+		return "00000000"
+	}
+	return hex.EncodeToString(b)[:length]
+}

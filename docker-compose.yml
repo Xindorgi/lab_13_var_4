@@ -1,0 +1,126 @@
+version: '3.8'
+
+x-agent-env: &agent-env
+  NATS_URL: nats://nats:4222
+  OTEL_EXPORTER_OTLP_ENDPOINT: jaeger:4317
+
+services:
+  nats:
+    image: nats:latest
+    command: "--js --http_port 8222"
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+      - "4318:4318"
+
+  orchestrator:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.go
+      target: final
+      args:
+        TARGET: orchestrator
+    environment:
+      <<: *agent-env
+      OTEL_SERVICE_NAME: orchestrator
+    ports:
+      - "8080:8080"
+    depends_on: [nats, jaeger]
+
+  collector:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.go
+      target: final
+      args:
+        TARGET: collector
+    environment:
+      <<: *agent-env
+      OTEL_SERVICE_NAME: collector
+    depends_on: [nats, jaeger]
+
+  similarity:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.go
+      target: final
+      args:
+        TARGET: similarity
+    environment:
+      <<: *agent-env
+      OTEL_SERVICE_NAME: similarity
+    depends_on: [nats, jaeger]
+
+  generator:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.go
+      target: final
+      args:
+        TARGET: generator
+    environment:
+      <<: *agent-env
+      OTEL_SERVICE_NAME: generator
+    depends_on: [nats, jaeger]
+
+  evaluator:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.go
+      target: final
+      args:
+        TARGET: evaluator
+    environment:
+      <<: *agent-env
+      OTEL_SERVICE_NAME: evaluator
+    depends_on: [nats, jaeger, redis]
+
+  autoscaler:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.go
+      target: final
+      args:
+        TARGET: autoscaler
+    environment:
+      NATS_URL: nats://nats:4222
+      DOCKER_HOST: unix:///var/run/docker.sock
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on: [nats]
+
+  llm_agent:
+    build:
+      context: ./python/llm_agent
+      dockerfile: Dockerfile.python
+    environment:
+      - NATS_URL=nats://nats:4222
+      - LLM_PROVIDER=groq
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+    depends_on: [nats]
+
+  web_monitor:
+    build:
+      context: ./python/web_monitor
+      dockerfile: Dockerfile.python
+    ports:
+      - "8000:8000"
+    environment:
+      - NATS_URL=nats://nats:4222
+      - ORCHESTRATOR_URL=http://orchestrator:8080
+    depends_on: [nats, orchestrator]

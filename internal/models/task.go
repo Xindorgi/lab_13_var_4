@@ -6,11 +6,12 @@ import (
 )
 
 type Task struct {
-	ID           string   `json:"id"`
-	UserID       string   `json:"user_id"`
-	Profile      string   `json:"profile,omitempty"`
-	SimilarUsers []string `json:"similar_users,omitempty"`
-	Status       string   `json:"status,omitempty"`
+	ID              string   `json:"id"`
+	UserID          string   `json:"user_id"`
+	Profile         string   `json:"profile,omitempty"`
+	SimilarUsers    []string `json:"similar_users,omitempty"`
+	Recommendations []string `json:"recommendations,omitempty"`
+	Status          string   `json:"status,omitempty"`
 }
 
 func NewTask(userID string) *Task {

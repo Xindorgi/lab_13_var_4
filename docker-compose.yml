@@ -118,3 +118,16 @@ services:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
     depends_on: [nats, orchestrator, redis]
+
+  generator:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.go
+      target: final
+      args:
+        TARGET: generator
+    image: lab_13-generator
+    environment:
+      <<: *agent-env
+      OTEL_SERVICE_NAME: generator
+    depends_on: [nats, jaeger]

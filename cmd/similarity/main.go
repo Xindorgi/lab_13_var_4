@@ -69,7 +69,7 @@ func main() {
 		task.SimilarUsers = []string{"u_sim1", "u_sim2", "u_sim3"}
 		task.Status = "similarity_processed_by_" + agentID
 		result, _ := json.Marshal(task)
-		if err := agent.Publish(ctx, "tasks.result", result); err != nil {
+		if err := agent.Publish(ctx, "tasks.generator", result); err != nil {
 			log.Printf("sim %s: publish result error: %v", agentID, err)
 		}
 	})

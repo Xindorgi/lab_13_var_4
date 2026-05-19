@@ -33,7 +33,7 @@ func main() {
 	}
 	defer agent.Conn.Close()
 
-	agent.SubscribeMiddleware("tasks.result", func(ctx context.Context, msg *nats.Msg) {
+	agent.SubscribeMiddleware("tasks.evaluate", func(ctx context.Context, msg *nats.Msg) {
 		var task models.Task
 		if err := json.Unmarshal(msg.Data, &task); err != nil {
 			log.Printf("evaluator: unmarshal error: %v", err)
@@ -61,6 +61,14 @@ func main() {
 		}
 		log.Printf("Evaluator received LLM result for task %s", res.TaskID)
 		redis.Client.Set(ctx, "last_llm_output", res.LLMOutput, 0)
+
+		finalMsg := map[string]interface{}{
+			"task_id":    res.TaskID,
+			"status":     "completed",
+			"llm_output": res.LLMOutput,
+		}
+		finalData, _ := json.Marshal(finalMsg)
+		agent.Publish(ctx, "tasks.result", finalData)
 	})
 
 	log.Printf("Evaluator started, listening on tasks.result")

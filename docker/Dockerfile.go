@@ -7,7 +7,7 @@ COPY . .
 RUN CGO_ENABLED=0 go build -o /bin/orchestrator ./cmd/orchestrator
 RUN CGO_ENABLED=0 go build -o /bin/collector    ./cmd/collector
 RUN CGO_ENABLED=0 go build -o /bin/similarity   ./cmd/similarity
-# RUN CGO_ENABLED=0 go build -o /bin/generator    ./cmd/generator
+RUN CGO_ENABLED=0 go build -o /bin/generator    ./cmd/generator
 RUN CGO_ENABLED=0 go build -o /bin/evaluator    ./cmd/evaluator
 RUN CGO_ENABLED=0 go build -o /bin/autoscaler   ./cmd/autoscaler
 

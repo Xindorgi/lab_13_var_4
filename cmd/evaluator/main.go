@@ -50,6 +50,19 @@ func main() {
 		}
 	})
 
+	agent.SubscribeMiddleware("tasks.llm.result", func(ctx context.Context, msg *nats.Msg) {
+		var res struct {
+			TaskID    string `json:"task_id"`
+			LLMOutput string `json:"llm_output"`
+		}
+		if err := json.Unmarshal(msg.Data, &res); err != nil {
+			log.Printf("evaluator: llm result unmarshal error: %v", err)
+			return
+		}
+		log.Printf("Evaluator received LLM result for task %s", res.TaskID)
+		redis.Client.Set(ctx, "last_llm_output", res.LLMOutput, 0)
+	})
+
 	log.Printf("Evaluator started, listening on tasks.result")
 	select {}
 }

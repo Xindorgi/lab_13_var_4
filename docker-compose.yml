@@ -5,7 +5,7 @@ x-agent-env: &agent-env
 services:
   nats:
     image: nats:latest
-    command: "--js --http_port 8222"
+    command: "-js -m 8222"
     ports:
       - "4222:4222"
       - "8222:8222"
@@ -74,6 +74,7 @@ services:
     environment:
       <<: *agent-env
       OTEL_SERVICE_NAME: evaluator
+      REDIS_ADDR: redis:6379
     depends_on: [nats, jaeger, redis]
 
   autoscaler:
@@ -103,3 +104,17 @@ services:
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317
       - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
     depends_on: [nats]
+
+  web_monitor:
+    build:
+      context: ./python/web_monitor
+      dockerfile: Dockerfile.python
+    ports:
+      - "8000:8000"
+    environment:
+      - NATS_URL=nats://nats:4222
+      - ORCHESTRATOR_URL=http://orchestrator:8080
+      - NATS_MONITOR_URL=http://nats:8222
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on: [nats, orchestrator, redis]

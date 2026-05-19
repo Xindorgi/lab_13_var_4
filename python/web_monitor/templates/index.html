@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Agent Monitoring Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <div class="container py-5">
+        <h1 class="mb-4">📊 Панель мониторинга агентов</h1>
+
+        {% if message %}
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endif %}
+
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">📈 Статистика Evaluator (Redis)</h5>
+                        <p class="card-text"><strong>Обработано задач:</strong> <span id="tasks-evaluated">{{ tasks_evaluated }}</span></p>
+                        <p class="card-text"><strong>Последняя задача:</strong> <span id="last-task-id">{{ last_task_id }}</span></p>
+                    </div>
+                </div>
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <h5 class="card-title">🤖 Последняя рекомендация LLM</h5>
+                        <div id="llm-output" class="alert alert-info" style="white-space: pre-wrap;">{{ last_llm_output or "Нет данных" }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">📡 Состояние очередей NATS</h5>
+                        <pre class="bg-dark text-light p-3 rounded" style="max-height: 200px; overflow-y: auto;">{{ nats_data_json }}</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 offset-md-3">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <h5 class="card-title">🚀 Ручной запуск задачи</h5>
+                        <form action="/task" method="post" class="mt-3">
+                            <div class="input-group mb-3">
+                                <input type="text" name="user_id" class="form-control" placeholder="User ID" required>
+                                <button type="submit" class="btn btn-primary">Отправить</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    async function updateMetrics() {
+        try {
+            let response = await fetch('/api/metrics');
+            let data = await response.json();
+            document.getElementById('tasks-evaluated').innerText = data.tasks_evaluated;
+            document.getElementById('last-task-id').innerText = data.last_task_id;
+            document.getElementById('llm-output').innerText = data.last_llm_output || "Нет данных";
+        } catch(e) {
+            console.error("Failed to update metrics", e);
+        }
+    }
+    setInterval(updateMetrics, 5000);
+    window.onload = updateMetrics; 
+    </script>
+</body>
+</html>

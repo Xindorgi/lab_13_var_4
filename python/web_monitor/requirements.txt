@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+redis
+httpx
+jinja2
+python-multipart
